@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>School Department Login & Signup</title>
+<script defer src="https://cdn.jsdelivr.net/npm/face-api.js"></script>
+<style>
+* {
+margin: 0;
+padding: 0;
+box-sizing: border-box;
+font-family: "Poppins", sans-serif;
+}
+body {
+display: flex;
+align-items: center;
+justify-content: center;
+min-height: 100vh;
+background-image: url(iStock-1358014313-scaled-1.jpg);
+}
+.container { width: 400px;
+background: #fff;
+border-radius: 12px;
+box-shadow: 0 0 20px rgba(0,0,0,0.15);
+padding: 2rem;
+}
+h2 { text-align: center;
+color: #1e3a8a;
+margin-bottom: 1.5rem;
+}
+.form { display: none; }
+.form.active { display: block; }
+.form-group { margin-bottom: 1rem; }
+label { display: block; 
+  margin-bottom: 0.4rem; color: #333; }
+input, select { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #ccc; outline: none; transition: border-color 0.3s; }
+input:focus, select:focus { border-color: #2563eb; }
+button { width: 100%; padding: 10px; background: #2563eb; border: none; border-radius: 6px; color: #fff; font-size: 1rem; cursor: pointer; transition: background 0.3s; }
+button:hover { background: #1e40af; }
+.toggle { text-align: center; margin-top: 1rem; font-size: 0.9rem; color: #444; }
+.toggle span { color: #2563eb; cursor: pointer; font-weight: 600; }
+.toggle span:hover { text-decoration: underline; }
+video { display: none; width: 100%; border-radius: 10px; margin-top: 1rem; }
+
+@media (max-width: 500px) {
+  .container { padding: 1rem; }
+  h2 { font-size: 1.3rem; }
+  button { font-size: 0.95rem; padding: 8px; }
+  label { font-size: 0.9rem; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+<!-- LOGIN FORM -->
+<form id="loginForm" class="form active">
+<h2>Department Login</h2>
+<div class="form-group">
+<label for="loginRole">Select Role</label>
+<select id="loginRole" required>
+<option value="">-- Select Role --</option>
+<option value="Admin">Admin</option>
+<option value="Lecturer">Lecturer</option>
+<option value="Student">Student</option>
+</select>
+</div>
+<div class="form-group">
+<label for="loginEmail">Email</label>
+<input type="email" id="loginEmail" placeholder="Enter your email" required />
+</div>
+<div class="form-group" id="passwordSection">
+<label for="loginPassword">Password</label>
+<input type="password" id="loginPassword" placeholder="Enter your password" />
+</div>
+<video id="loginVideo" autoplay muted></video>
+<button type="submit">Login</button>
+<div class="toggle">
+Don’t have an account? <span id="showSignup">Sign up</span>
+</div>
+</form>
+
+<!-- SIGNUP FORM -->
+<form id="signupForm" class="form">
+<h2>Department Signup</h2>
+<div class="form-group">
+<label for="signupName">Full Name</label>
+<input type="text" id="signupName" placeholder="Enter your full name" required />
+</div>
+<div class="form-group">
+<label for="signupEmail">Email</label>
+<input type="email" id="signupEmail" placeholder="Enter your email" required />
+</div>
+<div class="form-group">
+<label for="signupRole">Select Role</label>
+<select id="signupRole" required>
+<option value="">-- Select Role --</option>
+<option value="Admin">Admin</option>
+<option value="Lecturer">Lecturer</option>
+<option value="Student">Student</option>
+</select>
+</div>
+<div class="form-group" id="signupPasswordSection">
+<label for="signupPassword">Password</label>
+<input type="password" id="signupPassword" placeholder="Create a password" />
+</div>
+<video id="signupVideo" autoplay muted></video>
+<button type="submit">Sign Up</button>
+<div class="toggle">
+Already have an account? <span id="showLogin">Login</span>
+</div>
+</form>
+</div>
+
+<script>
+const usersKey = "users";
+const currentUserKey = "currentUser";
+
+const loginForm = document.getElementById("loginForm");
+const signupForm = document.getElementById("signupForm");
+const showSignup = document.getElementById("showSignup");
+const showLogin = document.getElementById("showLogin");
+
+const loginRole = document.getElementById("loginRole");
+const signupRole = document.getElementById("signupRole");
+const passwordSection = document.getElementById("passwordSection");
+const signupPasswordSection = document.getElementById("signupPasswordSection");
+
+const loginVideo = document.getElementById("loginVideo");
+const signupVideo = document.getElementById("signupVideo");
+
+// Switch forms
+showSignup.addEventListener("click", () => {
+loginForm.classList.remove("active");
+signupForm.classList.add("active");
+});
+
+showLogin.addEventListener("click", () => {
+signupForm.classList.remove("active");
+loginForm.classList.add("active");
+});
+
+// Role-based logic for login
+loginRole.addEventListener("change", async () => {
+if (loginRole.value === "Student") {
+passwordSection.style.display = "none";
+await startCamera(loginVideo);
+} else {
+passwordSection.style.display = "block";
+loginVideo.style.display = "none";
+}
+});
+
+// Role-based logic for signup
+signupRole.addEventListener("change", async () => {
+if (signupRole.value === "Student") {
+signupPasswordSection.style.display = "none";
+await startCamera(signupVideo);
+} else {
+signupPasswordSection.style.display = "block";
+signupVideo.style.display = "none";
+}
+});
+
+async function startCamera(cam) {
+cam.style.display = "block";
+const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+cam.srcObject = stream;
+}
+
+// SIGNUP
+signupForm.addEventListener("submit", (e) => {
+e.preventDefault();
+const name = document.getElementById("signupName").value.trim();
+const email = document.getElementById("signupEmail").value.trim();
+const role = signupRole.value;
+const password = document.getElementById("signupPassword").value.trim();
+
+let users = JSON.parse(localStorage.getItem(usersKey) || "[]");
+
+// Check if email already exists
+if (users.some(u => u.email === email)) {
+alert("User with this email already exists!");
+return;
+}
+
+const newUser = { name, email, role, password: role === "Student" ? "" : password };
+users.push(newUser);
+localStorage.setItem(usersKey, JSON.stringify(users));
+
+alert(role === "Student" ? "Face data saved successfully for Student!" : `${role} signed up successfully!`);
+
+signupForm.reset();
+signupForm.classList.remove("active");
+loginForm.classList.add("active");
+});
+
+// LOGIN
+loginForm.addEventListener("submit", (e) => {
+e.preventDefault();
+const email = document.getElementById("loginEmail").value.trim();
+const role = loginRole.value;
+const password = document.getElementById("loginPassword").value.trim();
+
+let users = JSON.parse(localStorage.getItem(usersKey) || "[]");
+let user;
+
+if (role === "Student") {
+user = users.find(u => u.email === email && u.role === role);
+if (!user) { alert("Student not found! Please signup first."); return; }
+localStorage.setItem(currentUserKey, JSON.stringify(user));
+alert("✅ Student logged in successfully!");
+window.location.href = "student-dashboard.html";
+} else if (role === "Lecturer") {
+user = users.find(u => u.email === email && u.password === password && u.role === role);
+if (!user) { alert("Invalid credentials for Lecturer!"); return; }
+localStorage.setItem(currentUserKey, JSON.stringify(user));
+alert("✅ Lecturer logged in successfully!");
+window.location.href = "lecture-dashboard.html";
+} else if (role === "Admin") {
+user = users.find(u => u.email === email && u.password === password && u.role === role);
+if (!user) { alert("Invalid credentials for Admin!"); return; }
+localStorage.setItem(currentUserKey, JSON.stringify(user));
+alert("✅ Admin logged in successfully!");
+window.location.href = "admin-dashboard.html";
+} else {
+alert("Please select a role.");
+}
+});
+</script>
+</body>
+</html>

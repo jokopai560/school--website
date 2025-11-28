@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lecture Dashboard</title>
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      background: #f0f4ff;
+      color: #1e3a8a;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background: #1e3a8a;
+      color: #fff;
+      text-align: center;
+      padding: 1rem;
+      font-size: 1.6rem;
+      font-weight: 600;
+    }
+
+    .container {
+      width: 90%;
+      max-width: 800px;
+      margin: 2rem auto;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.1);
+      padding: 1.5rem;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 1rem;
+      color: #1e3a8a;
+    }
+
+    input, textarea, button {
+      width: 100%;
+      padding: 10px;
+      margin: 0.5rem 0;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 1rem;
+    }
+
+    input[type="file"] {
+      border: 2px dashed #93c5fd;
+      background: #eff6ff;
+      padding: 15px;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    button:hover {
+      background: #1e40af;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+
+    th, td {
+      padding: 0.8rem;
+      border-bottom: 1px solid #cbd5e1;
+      text-align: left;
+    }
+
+    th {
+      background: #2563eb;
+      color: white;
+    }
+
+    tr:hover {
+      background: #f1f5f9;
+    }
+
+    .empty {
+      text-align: center;
+      margin-top: 1rem;
+      color: #6b7280;
+      font-style: italic;
+    }
+
+    .table-container {
+      overflow-x: auto;
+    }
+
+    @media (max-width: 600px) {
+      .container { padding: 1rem; }
+      header { font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>📚 Lecture Dashboard</header>
+  <div class="container">
+    <h2>Hand Out Assignment</h2>
+    <form id="assignmentForm">
+      <input type="file" id="assignmentFile" accept=".pdf,.doc,.docx,.txt,.pptx,.png,.jpg" required />
+      <textarea id="assignmentDesc" rows="3" placeholder="Assignment Description" required></textarea>
+      <input type="date" id="assignmentDeadline" required />
+      <button type="submit">📤 Upload Assignment</button>
+    </form>
+
+    <h2>Active Assignments</h2>
+    <div class="table-container">
+      <table id="assignmentsTable">
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>Description</th>
+            <th>Deadline</th>
+            <th>Date Assigned</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="emptyMsg">No assignments handed out yet.</p>
+
+    <h2>📥 Submitted Assignments</h2>
+    <div class="table-container">
+      <table id="submittedTable">
+        <thead>
+          <tr>
+            <th>Student Name</th>
+            <th>Assignment Title</th>
+            <th>Submitted File</th>
+            <th>Date Submitted</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="emptySubmitted">No submissions yet.</p>
+  </div>
+
+  <script>
+    // Simulate lecturer login
+    let currentUser = JSON.parse(localStorage.getItem("currentUser"));
+    if (!currentUser || currentUser.role !== "Lecturer") {
+      currentUser = { name: "Lecturer", role: "Lecturer" };
+      localStorage.setItem("currentUser", JSON.stringify(currentUser));
+    }
+
+    const assignmentForm = document.getElementById("assignmentForm");
+    const tableBody = document.querySelector("#assignmentsTable tbody");
+    const emptyMsg = document.getElementById("emptyMsg");
+    const submittedTableBody = document.querySelector("#submittedTable tbody");
+    const emptySubmitted = document.getElementById("emptySubmitted");
+
+    // Function: Erase assignments older than 1 day (24 hours)
+    function eraseOldAssignments() {
+      let assignments = JSON.parse(localStorage.getItem("lecturerAssignments") || "[]");
+      const now = Date.now();
+      const oneDay = 24 * 60 * 60 * 1000; // milliseconds in 1 day
+
+      const freshAssignments = assignments.filter(a => (now - a.timestamp) < oneDay);
+      
+      if (freshAssignments.length !== assignments.length) {
+        // Save updated (filtered) list
+        localStorage.setItem("lecturerAssignments", JSON.stringify(freshAssignments));
+        localStorage.setItem("studentAssignments", JSON.stringify(freshAssignments)); // sync with students
+        console.log("🧹 Old assignments erased (older than 1 day).");
+      }
+    }
+
+    // Load handed out assignments
+    function loadAssignments() {
+      eraseOldAssignments(); // clean first
+      tableBody.innerHTML = "";
+      const assignments = JSON.parse(localStorage.getItem("lecturerAssignments") || "[]");
+      if (assignments.length === 0) {
+        emptyMsg.style.display = "block";
+        return;
+      }
+      emptyMsg.style.display = "none";
+      assignments.forEach(a => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td><a href="${a.file}" download="${a.filename}">📄 ${a.filename}</a></td>
+          <td>${a.description}</td>
+          <td>${a.deadline}</td>
+          <td>${a.assignedAt}</td>
+        `;
+        tableBody.appendChild(row);
+      });
+    }
+
+    // Load student submissions
+    function loadSubmittedAssignments() {
+      submittedTableBody.innerHTML = "";
+      const submissions = JSON.parse(localStorage.getItem("submittedAssignments") || "[]");
+      if (submissions.length === 0) {
+        emptySubmitted.style.display = "block";
+        return;
+      }
+      emptySubmitted.style.display = "none";
+      submissions.forEach(s => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${s.studentName}</td>
+          <td>${s.assignmentTitle}</td>
+          <td><a href="${s.file}" target="_blank">📄 View File</a></td>
+          <td>${s.submittedAt}</td>
+        `;
+        submittedTableBody.appendChild(row);
+      });
+    }
+
+    // Handle new assignment upload
+    assignmentForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const fileInput = document.getElementById("assignmentFile");
+      const desc = document.getElementById("assignmentDesc").value.trim();
+      const deadline = document.getElementById("assignmentDeadline").value;
+
+      if (!fileInput.files.length || !desc || !deadline) return;
+
+      const file = fileInput.files[0];
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const fileData = e.target.result;
+
+        const assignments = JSON.parse(localStorage.getItem("lecturerAssignments") || "[]");
+        const newAssignment = {
+          file: fileData,
+          filename: file.name,
+          description: desc,
+          deadline,
+          assignedAt: new Date().toLocaleString(),
+          timestamp: Date.now() // store exact creation time
+        };
+
+        assignments.push(newAssignment);
+        localStorage.setItem("lecturerAssignments", JSON.stringify(assignments));
+        localStorage.setItem("studentAssignments", JSON.stringify(assignments)); // sync with students
+
+        assignmentForm.reset();
+        loadAssignments();
+        alert("✅ Assignment file uploaded and handed out successfully! (Will auto-erase after 1 day)");
+      };
+
+      reader.readAsDataURL(file);
+    });
+
+    // Run auto-clean every 10 seconds to simulate background cleanup
+    setInterval(eraseOldAssignments, 10000);
+
+    window.onload = () => {
+      loadAssignments();
+      loadSubmittedAssignments();
+    };
+  </script>
+</body>
+</html>
